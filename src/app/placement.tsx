@@ -37,6 +37,11 @@ export default function PlacementScreen() {
     success();
   };
 
+  const dontKnow = () => {
+    setSelected(-1);
+    tap();
+  };
+
   if (result) {
     const pct = Math.round((result.score / result.total) * 100);
     return (
@@ -71,7 +76,7 @@ export default function PlacementScreen() {
       <Text style={styles.title}>Входной тест</Text>
       <Text style={styles.subtitle}>Не подглядывай: так обучение точнее подстроится под тебя.</Text>
       <Card style={styles.questionCard}>
-        <Text style={styles.levelTag}>{question.level} · {skillName(question.skill)}</Text>
+        <Text style={styles.levelTag}>{skillName(question.skill)}</Text>
         <Text style={styles.question}>{question.prompt}</Text>
         <View style={styles.options}>
           {question.options.map((option, optionIndex) => (
@@ -89,6 +94,12 @@ export default function PlacementScreen() {
           ))}
         </View>
       </Card>
+      <PrimaryButton
+        label="Не знаю — пропустить"
+        variant="ghost"
+        onPress={dontKnow}
+        disabled={selected === -1}
+      />
       <PrimaryButton label={index === placementQuestions.length - 1 ? 'Узнать уровень' : 'Далее'} onPress={next} disabled={selected === null} />
     </Screen>
   );

@@ -29,6 +29,7 @@ type AppContextValue = {
   staged: StagedSession | null;
   completeOnboarding: (profile: Profile) => Promise<void>;
   completePlacement: (result: PlacementResult) => void;
+  clearPlacement: () => void;
   updateProfile: (patch: Partial<Profile>) => void;
   stageSession: (session: StagedSession) => void;
   clearStaged: () => void;
@@ -135,6 +136,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [commit],
   );
 
+  const clearPlacement = useCallback(() => {
+    const next = { ...stateRef.current, placement: null };
+    commit(next);
+    void saveState(next);
+  }, [commit]);
+
   const stageSession = useCallback((session: StagedSession) => {
     stagedRef.current = session;
     setStaged(session);
@@ -190,6 +197,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     staged,
     completeOnboarding,
     completePlacement,
+    clearPlacement,
     updateProfile,
     stageSession,
     clearStaged,

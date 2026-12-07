@@ -35,7 +35,7 @@ const MINUTES = [15, 20, 30, 45];
 
 export default function SettingsScreen() {
   const router = useRouter();
-  const { state, updateProfile, resetAll } = useApp();
+  const { state, updateProfile, clearPlacement, resetAll } = useApp();
   const profile = state.profile;
 
   const [name, setName] = useState(profile?.name ?? '');
@@ -158,6 +158,23 @@ export default function SettingsScreen() {
               await resetAll();
               router.replace('/onboarding');
             })();
+          },
+        },
+      ],
+    );
+  };
+
+  const retakePlacement = () => {
+    Alert.alert(
+      'Пройти входной тест заново?',
+      'Стрик, XP и история занятий сохранятся. Изменятся только оценка уровня и сложность следующих заданий.',
+      [
+        { text: 'Отмена', style: 'cancel' },
+        {
+          text: 'Пройти тест',
+          onPress: () => {
+            clearPlacement();
+            router.replace('/placement');
           },
         },
       ],
@@ -337,6 +354,7 @@ export default function SettingsScreen() {
           loading={exporting}
           onPress={() => void exportPdf()}
         />
+        <PrimaryButton label="Пройти тест уровня заново" variant="ghost" onPress={retakePlacement} />
         <PrimaryButton label="Сбросить прогресс" variant="danger" onPress={confirmReset} />
       </Card>
 
