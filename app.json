@@ -1,17 +1,21 @@
 {
   "expo": {
-    "name": "studylock",
+    "name": "StudyLock",
     "slug": "studylock",
     "version": "1.0.0",
     "orientation": "portrait",
+    "scheme": "studylock",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#070B12",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "app.studylock.mobile"
     },
     "android": {
+      "package": "app.studylock.mobile",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#070B12",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -19,7 +23,24 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
+      "bundler": "metro",
+      "output": "single",
       "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sharing",
+      [
+        "expo-notifications",
+        {
+          "color": "#B8F26A",
+          "defaultChannel": "study"
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "baseUrl": "/studylock"
     }
   }
 }
