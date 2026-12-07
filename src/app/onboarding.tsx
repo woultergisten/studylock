@@ -122,7 +122,7 @@ export default function OnboardingScreen() {
           'Напоминания не будут приходить. Включить их можно позже в настройках телефона.',
         );
       }
-      router.replace('/(tabs)');
+      router.replace('/placement');
     } catch {
       setError('Не удалось сохранить профиль. Попробуй ещё раз.');
     } finally {

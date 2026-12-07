@@ -11,8 +11,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { Redirect, useRouter } from 'expo-router';
-import { useNavigation, usePreventRemove } from '@react-navigation/native';
+import { Redirect, usePreventRemove, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApp } from '@/context/AppContext';
 import { ProgressBar } from '@/components/ui';
@@ -31,7 +30,6 @@ type ChatMessage = {
 
 export default function SessionScreen() {
   const router = useRouter();
-  const navigation = useNavigation();
   const { state, todayTopic, stageSession, clearStaged } = useApp();
   const profile = state.profile;
   const targetSec = (profile?.dailyMinutes ?? 20) * 60;
@@ -83,7 +81,7 @@ export default function SessionScreen() {
     return () => clearTimeout(timeout);
   }, [messages, typing]);
 
-  usePreventRemove(!allowLeave, ({ data }) => {
+  usePreventRemove(!allowLeave, ({ repeat }) => {
     Alert.alert(
       'Прервать сессию?',
       'Активное время и ответы не будут засчитаны. День останется незакрытым.',
@@ -95,7 +93,7 @@ export default function SessionScreen() {
           onPress: () => {
             clearStaged();
             setAllowLeave(true);
-            setTimeout(() => navigation.dispatch(data.action), 0);
+            repeat();
           },
         },
       ],

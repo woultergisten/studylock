@@ -26,6 +26,7 @@ export function createInitialState(profile: Profile | null = null, now = new Dat
   return {
     version: 1,
     profile,
+    placement: null,
     streak: 0,
     bestStreak: 0,
     lives: MAX_LIVES,
@@ -133,6 +134,17 @@ export function levelInfo(xp: number): { level: number; inLevel: number; need: n
 }
 
 export function cefrInfo(state: PersistedState): { code: string; label: string; pct: number } {
+  if (state.placement) {
+    const info = {
+      A1: ['Начальный уровень', 0.1],
+      A2: ['Базовый уровень', 0.25],
+      B1: ['Средний уровень', 0.5],
+      B2: ['Выше среднего', 0.75],
+      C1: ['Продвинутый уровень', 0.95],
+    } as const;
+    const [label, pct] = info[state.placement.level];
+    return { code: state.placement.level, label, pct };
+  }
   const passed = passedDays(state);
   const score = averageScore(state);
   const accurate = score >= 0.8;

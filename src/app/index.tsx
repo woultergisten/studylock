@@ -7,6 +7,7 @@ export default function Index() {
 
   if (!hydrated) return <LoadingView />;
   if (!state.profile) return <Redirect href="/onboarding" />;
+  if (!state.placement) return <Redirect href="/placement" />;
   if (state.lockUntil) return <Redirect href="/locked" />;
   return <Redirect href="/(tabs)" />;
 }

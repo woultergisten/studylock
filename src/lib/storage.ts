@@ -14,6 +14,7 @@ export async function loadState(): Promise<PersistedState> {
       ...base,
       ...parsed,
       version: 1,
+      placement: parsed.placement ?? null,
       days: parsed.days ?? {},
       missedDays: parsed.missedDays ?? [],
       topicStats: parsed.topicStats ?? {},

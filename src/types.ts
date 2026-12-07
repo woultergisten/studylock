@@ -17,6 +17,18 @@ export type Topic = {
   quiz: QuizQuestion[];
 };
 
+export type CefrLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1';
+
+export type PlacementResult = {
+  level: CefrLevel;
+  score: number;
+  total: number;
+  grammar: number;
+  vocabulary: number;
+  reading: number;
+  completedAt: string;
+};
+
 export type AiConfig = {
   enabled: boolean;
   baseUrl: string;
@@ -62,6 +74,7 @@ export type PartnerAlert = {
 export type PersistedState = {
   version: 1;
   profile: Profile | null;
+  placement: PlacementResult | null;
   streak: number;
   bestStreak: number;
   lives: number;

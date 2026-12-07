@@ -12,6 +12,7 @@ import type {
   CompleteOutcome,
   PersistedState,
   Profile,
+  PlacementResult,
   StagedSession,
   Topic,
 } from '@/types';
@@ -27,6 +28,7 @@ type AppContextValue = {
   isLocked: boolean;
   staged: StagedSession | null;
   completeOnboarding: (profile: Profile) => Promise<void>;
+  completePlacement: (result: PlacementResult) => void;
   updateProfile: (patch: Partial<Profile>) => void;
   stageSession: (session: StagedSession) => void;
   clearStaged: () => void;
@@ -124,6 +126,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [commit],
   );
 
+  const completePlacement = useCallback(
+    (result: PlacementResult) => {
+      const next = { ...stateRef.current, placement: result };
+      commit(next);
+      void saveState(next);
+    },
+    [commit],
+  );
+
   const stageSession = useCallback((session: StagedSession) => {
     stagedRef.current = session;
     setStaged(session);
@@ -166,7 +177,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     await saveState(next);
   }, [commit]);
 
-  const todayTopic = useMemo(() => topicForDay(state.startedDay), [state.startedDay]);
+  const todayTopic = useMemo(
+    () => topicForDay(state.startedDay, new Date(), state.placement?.level),
+    [state.startedDay, state.placement?.level],
+  );
 
   const value: AppContextValue = {
     hydrated,
@@ -175,6 +189,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     isLocked: state.lockUntil !== null,
     staged,
     completeOnboarding,
+    completePlacement,
     updateProfile,
     stageSession,
     clearStaged,

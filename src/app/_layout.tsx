@@ -19,6 +19,7 @@ export default function RootLayout() {
         >
           <Stack.Screen name="index" options={{ animation: 'fade' }} />
           <Stack.Screen name="onboarding" options={{ animation: 'fade', gestureEnabled: false }} />
+          <Stack.Screen name="placement" options={{ animation: 'fade', gestureEnabled: false }} />
           <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
           <Stack.Screen name="session" options={{ gestureEnabled: false }} />
           <Stack.Screen name="quiz" options={{ gestureEnabled: false }} />

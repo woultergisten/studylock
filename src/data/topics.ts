@@ -1,4 +1,4 @@
-import type { QuizQuestion, Topic } from '@/types';
+import type { CefrLevel, QuizQuestion, Topic } from '@/types';
 import { diffDays, parseDayKey } from '@/lib/dates';
 
 const q = (
@@ -675,9 +675,12 @@ export const topics: Topic[] = [
 export const topicById = (id: string | null | undefined): Topic =>
   topics.find((topic) => topic.id === id) ?? topics[0];
 
-export function topicForDay(startedDay: string | null, date: Date = new Date()): Topic {
-  if (!startedDay) return topics[0];
+export function topicForDay(startedDay: string | null, date: Date = new Date(), level?: CefrLevel): Topic {
+  const target = level === 'A1' || level === 'A2' ? 'A2' : level === 'B1' ? 'B1' : 'B2';
+  const pool = level ? topics.filter((topic) => topic.level === target) : topics;
+  const available = pool.length ? pool : topics;
+  if (!startedDay) return available[0];
   const index = diffDays(parseDayKey(startedDay), date);
-  const normalized = ((index % topics.length) + topics.length) % topics.length;
-  return topics[normalized];
+  const normalized = ((index % available.length) + available.length) % available.length;
+  return available[normalized];
 }

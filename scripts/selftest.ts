@@ -9,6 +9,7 @@ import {
 import { addDays, dayKey, parseDayKey } from '../src/lib/dates';
 import { topicForDay, topics } from '../src/data/topics';
 import { buildQuiz } from '../src/lib/quiz';
+import { placementLevel } from '../src/data/placement';
 import type { Profile } from '../src/types';
 
 const profile: Profile = {
@@ -188,6 +189,14 @@ check('quiz builds 5 questions with the correct option preserved', () => {
       assert.equal(question.options.length, 4);
     }
   }
+});
+
+check('placement score maps to CEFR bands', () => {
+  assert.equal(placementLevel(0), 'A1');
+  assert.equal(placementLevel(6), 'A2');
+  assert.equal(placementLevel(10), 'B1');
+  assert.equal(placementLevel(14), 'B2');
+  assert.equal(placementLevel(18), 'C1');
 });
 
 console.log(`\n${checks} checks passed.`);
