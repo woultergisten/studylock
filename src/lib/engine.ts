@@ -306,7 +306,7 @@ export function completeDay(state: PersistedState, input: CompleteInput): Comple
   const record: DayRecord = {
     date,
     topicId: input.topicId,
-    minutes: (existing?.minutes ?? 0) + Math.max(0, Math.round(input.minutes)),
+    minutes: (existing?.minutes ?? 0) + Math.max(0, input.minutes),
     answers: Math.max(existing?.answers ?? 0, input.answers),
     quizScore: input.quizScore,
     quizTotal: input.quizTotal,

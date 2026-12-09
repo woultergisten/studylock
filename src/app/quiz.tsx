@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Redirect, useRouter } from 'expo-router';
-import { useNavigation, usePreventRemove } from '@react-navigation/native';
+import { Redirect, usePreventRemove, useRouter } from 'expo-router';
 import { useApp } from '@/context/AppContext';
 import { PrimaryButton, ProgressBar, Screen, TopBar } from '@/components/ui';
 import { colors, font, radii } from '@/theme';
@@ -23,8 +22,7 @@ type QuizResult = {
 
 export default function QuizScreen() {
   const router = useRouter();
-  const navigation = useNavigation();
-  const { state, staged, completeSession, clearStaged } = useApp();
+  const { state, staged, completeSession, clearStaged, discardDraft } = useApp();
   const topic = topicById(staged?.topicId);
 
   const [questions] = useState(() => (staged ? buildQuiz(topic, 5) : []));
@@ -34,16 +32,25 @@ export default function QuizScreen() {
   const [result, setResult] = useState<QuizResult | null>(null);
   const [allowLeave, setAllowLeave] = useState(false);
 
-  usePreventRemove(!allowLeave, ({ data }) => {
-    Alert.alert('Выйти без результата?', 'Проверка не будет засчитана.', [
-      { text: 'Остаться', style: 'cancel' },
+  usePreventRemove(!allowLeave, ({ repeat }) => {
+    Alert.alert('Проверка ещё не завершена', 'Можно вернуться позже: выполненный урок и фактическое время сохранятся.', [
+      { text: 'Продолжить проверку', style: 'cancel' },
       {
-        text: 'Выйти',
-        style: 'destructive',
+        text: 'Сохранить и выйти',
         onPress: () => {
           clearStaged();
           setAllowLeave(true);
-          setTimeout(() => navigation.dispatch(data.action), 0);
+          repeat();
+        },
+      },
+      {
+        text: 'Завершить без зачёта',
+        style: 'destructive',
+        onPress: () => {
+          clearStaged();
+          discardDraft();
+          setAllowLeave(true);
+          repeat();
         },
       },
     ]);
@@ -58,6 +65,7 @@ export default function QuizScreen() {
 
   const finalize = (finalScore: number) => {
     const outcome = completeSession(finalScore, questions.length);
+    discardDraft();
     setScore(finalScore);
     setAllowLeave(true);
     if (!outcome) {

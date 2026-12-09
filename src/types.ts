@@ -97,6 +97,21 @@ export type StagedSession = {
   startedAt: number;
 };
 
+export type LessonMessage = {
+  id: string;
+  role: 'tutor' | 'user';
+  text: string;
+};
+
+export type LessonDraft = {
+  topicId: string;
+  activeSec: number;
+  answered: number;
+  questions: string[];
+  messages: LessonMessage[];
+  savedAt: number;
+};
+
 export type CompleteInput = {
   topicId: string;
   minutes: number;

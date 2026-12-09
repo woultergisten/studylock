@@ -68,6 +68,21 @@ check('passing a day with 5/5 grows streak and XP', () => {
   assert.equal(isTodayPassed(outcome.state, at(2026, 1, 1)), true);
 });
 
+check('completed work passes early and keeps 8 actual minutes', () => {
+  const state = createInitialState(profile, at(2026, 1, 1));
+  const outcome = completeDay(state, {
+    topicId: 'school',
+    minutes: 8,
+    answers: 5,
+    quizScore: 4,
+    quizTotal: 5,
+    at: at(2026, 1, 1),
+  });
+  assert.equal(outcome.passed, true);
+  assert.equal(outcome.state.days['2026-01-01']?.minutes, 8);
+  assert.equal(outcome.state.days['2026-01-01']?.answers, 5);
+});
+
 check('failed quiz is recorded but does not grow streak or XP', () => {
   const state = createInitialState(profile, at(2026, 1, 1));
   const outcome = completeDay(state, {

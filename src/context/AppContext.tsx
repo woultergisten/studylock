@@ -10,6 +10,7 @@ import React, {
 import { AppState } from 'react-native';
 import type {
   CompleteOutcome,
+  LessonDraft,
   PersistedState,
   Profile,
   PlacementResult,
@@ -17,7 +18,14 @@ import type {
   Topic,
 } from '@/types';
 import { createInitialState, completeDay, reconcile } from '@/lib/engine';
-import { clearState, loadState, saveState } from '@/lib/storage';
+import {
+  clearLessonDraft,
+  clearState,
+  loadLessonDraft,
+  loadState,
+  saveLessonDraft,
+  saveState,
+} from '@/lib/storage';
 import { cancelReminders, notifyLocked, scheduleReminders } from '@/lib/notifications';
 import { topicForDay } from '@/data/topics';
 
@@ -27,12 +35,15 @@ type AppContextValue = {
   todayTopic: Topic;
   isLocked: boolean;
   staged: StagedSession | null;
+  lessonDraft: LessonDraft | null;
   completeOnboarding: (profile: Profile) => Promise<void>;
   completePlacement: (result: PlacementResult) => void;
   clearPlacement: () => void;
   updateProfile: (patch: Partial<Profile>) => void;
   stageSession: (session: StagedSession) => void;
   clearStaged: () => void;
+  saveDraft: (draft: LessonDraft) => void;
+  discardDraft: () => void;
   completeSession: (quizScore: number, quizTotal: number) => CompleteOutcome | null;
   refresh: () => void;
   resetAll: () => Promise<void>;
@@ -44,6 +55,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   const [state, setState] = useState<PersistedState>(() => createInitialState());
   const [staged, setStaged] = useState<StagedSession | null>(null);
+  const [lessonDraft, setLessonDraft] = useState<LessonDraft | null>(null);
   const stateRef = useRef(state);
   const stagedRef = useRef<StagedSession | null>(null);
 
@@ -55,11 +67,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let alive = true;
     void (async () => {
-      const loaded = await loadState();
+      const [loaded, draft] = await Promise.all([loadState(), loadLessonDraft()]);
       if (!alive) return;
       const result = reconcile(loaded);
       stateRef.current = result.state;
       setState(result.state);
+      setLessonDraft(draft);
       setHydrated(true);
       if (result.becameLocked && result.state.profile) {
         void notifyLocked(result.state.profile);
@@ -152,6 +165,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setStaged(null);
   }, []);
 
+  const saveDraft = useCallback((draft: LessonDraft) => {
+    setLessonDraft(draft);
+    void saveLessonDraft(draft);
+  }, []);
+
+  const discardDraft = useCallback(() => {
+    setLessonDraft(null);
+    void clearLessonDraft();
+  }, []);
+
   const completeSession = useCallback(
     (quizScore: number, quizTotal: number): CompleteOutcome | null => {
       const current = stateRef.current;
@@ -176,9 +199,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const resetAll = useCallback(async () => {
     await clearState();
+    await clearLessonDraft();
     await cancelReminders();
     stagedRef.current = null;
     setStaged(null);
+    setLessonDraft(null);
     const next = createInitialState();
     commit(next);
     await saveState(next);
@@ -195,12 +220,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     todayTopic,
     isLocked: state.lockUntil !== null,
     staged,
+    lessonDraft,
     completeOnboarding,
     completePlacement,
     clearPlacement,
     updateProfile,
     stageSession,
     clearStaged,
+    saveDraft,
+    discardDraft,
     completeSession,
     refresh,
     resetAll,

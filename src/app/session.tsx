@@ -21,36 +21,52 @@ import { formatTimer } from '@/lib/dates';
 import { tutorQuestionsFor } from '@/lib/quiz';
 import { getTutorFeedback } from '@/lib/tutor';
 import { success, tap } from '@/lib/feedback';
-
-type ChatMessage = {
-  id: string;
-  role: 'tutor' | 'user';
-  text: string;
-};
+import type { LessonDraft, LessonMessage } from '@/types';
 
 export default function SessionScreen() {
   const router = useRouter();
-  const { state, todayTopic, stageSession, clearStaged } = useApp();
+  const {
+    state,
+    todayTopic,
+    lessonDraft,
+    stageSession,
+    clearStaged,
+    saveDraft,
+    discardDraft,
+  } = useApp();
   const profile = state.profile;
   const targetSec = (profile?.dailyMinutes ?? 20) * 60;
+  const resumedDraft = lessonDraft?.topicId === todayTopic.id ? lessonDraft : null;
 
-  const [questions] = useState(() => tutorQuestionsFor(todayTopic, 5));
-  const [messages, setMessages] = useState<ChatMessage[]>(() => [
-    {
-      id: 'intro',
-      role: 'tutor',
-      text: `Тема дня: ${todayTopic.title} ${todayTopic.emoji}\nОтветь на 5 вопросов по-английски. Пиши полными предложениями — я мягко поправлю.`,
-    },
-    { id: 'q-0', role: 'tutor', text: `1/5 · ${questions[0]}` },
-  ]);
-  const [answered, setAnswered] = useState(0);
+  const [questions] = useState(() => resumedDraft?.questions ?? tutorQuestionsFor(todayTopic, 5));
+  const [messages, setMessages] = useState<LessonMessage[]>(() =>
+    resumedDraft?.messages ?? [
+      {
+        id: 'intro',
+        role: 'tutor',
+        text: `Тема дня: ${todayTopic.title} ${todayTopic.emoji}\nОтветь на 5 вопросов по-английски. Пиши полными предложениями — я мягко поправлю.`,
+      },
+      { id: 'q-0', role: 'tutor', text: `1/5 · ${questions[0]}` },
+    ],
+  );
+  const [answered, setAnswered] = useState(resumedDraft?.answered ?? 0);
   const [input, setInput] = useState('');
   const [typing, setTyping] = useState(false);
-  const [activeSec, setActiveSec] = useState(0);
+  const [activeSec, setActiveSec] = useState(resumedDraft?.activeSec ?? 0);
   const [appActive, setAppActive] = useState(AppState.currentState === 'active');
   const [allowLeave, setAllowLeave] = useState(false);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const mounted = useRef(true);
+  const leaving = useRef(false);
+
+  const makeDraft = (): LessonDraft => ({
+    topicId: todayTopic.id,
+    activeSec,
+    answered,
+    questions,
+    messages,
+    savedAt: Date.now(),
+  });
 
   useEffect(() => {
     mounted.current = true;
@@ -75,6 +91,14 @@ export default function SessionScreen() {
   }, [appActive, allowLeave, activeSec, targetSec]);
 
   useEffect(() => {
+    if (allowLeave || leaving.current) return;
+    const timer = setTimeout(() => saveDraft(makeDraft()), 1000);
+    return () => clearTimeout(timer);
+    // Draft persistence intentionally follows every meaningful lesson change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeSec, answered, messages, allowLeave]);
+
+  useEffect(() => {
     const timeout = setTimeout(() => {
       scrollRef.current?.scrollToEnd({ animated: true });
     }, 80);
@@ -83,15 +107,26 @@ export default function SessionScreen() {
 
   usePreventRemove(!allowLeave, ({ repeat }) => {
     Alert.alert(
-      'Прервать сессию?',
-      'Активное время и ответы не будут засчитаны. День останется незакрытым.',
+      'Урок ещё не завершён',
+      'Можно сохранить ответы и фактическое время, чтобы продолжить позже, либо закончить без зачёта.',
       [
-        { text: 'Остаться', style: 'cancel' },
+        { text: 'Продолжить урок', style: 'cancel' },
         {
-          text: 'Прервать',
+          text: 'Сохранить и выйти',
+          onPress: () => {
+            leaving.current = true;
+            saveDraft(makeDraft());
+            setAllowLeave(true);
+            repeat();
+          },
+        },
+        {
+          text: 'Завершить без зачёта',
           style: 'destructive',
           onPress: () => {
+            leaving.current = true;
             clearStaged();
+            discardDraft();
             setAllowLeave(true);
             repeat();
           },
@@ -104,9 +139,9 @@ export default function SessionScreen() {
   if (state.lockUntil) return <Redirect href="/locked" />;
   if (isTodayPassed(state)) return <Redirect href="/(tabs)" />;
 
-  const timeDone = activeSec >= targetSec;
   const answersDone = answered >= 5;
-  const canVerify = timeDone && answersDone;
+  const canVerify = answersDone && !typing;
+  const timeDone = activeSec >= targetSec;
   const remaining = Math.max(0, targetSec - activeSec);
   const progress = targetSec > 0 ? activeSec / targetSec : 0;
   const record = todayRecord(state);
@@ -144,10 +179,11 @@ export default function SessionScreen() {
     success();
     stageSession({
       topicId: todayTopic.id,
-      minutes: Math.max(profile.dailyMinutes, Math.ceil(activeSec / 60)),
+      minutes: Math.max(1, Math.ceil(activeSec / 60)),
       answers: 5,
       startedAt: Date.now() - activeSec * 1000,
     });
+    leaving.current = true;
     setAllowLeave(true);
     setTimeout(() => router.replace('/quiz'), 60);
   };
@@ -186,7 +222,7 @@ export default function SessionScreen() {
           <ProgressBar value={progress} height={8} />
           <View style={styles.timerBottom}>
             <Text style={styles.timerSmall}>
-              {timeDone ? '✅ норма выполнена' : `ещё ${formatTimer(remaining)}`}
+              {timeDone ? '✅ ориентир выполнен' : `ориентир: ещё ${formatTimer(remaining)}`}
             </Text>
             <Text style={styles.timerSmall}>{answered}/5 ответов</Text>
           </View>
@@ -232,11 +268,9 @@ export default function SessionScreen() {
           </Pressable>
         ) : (
           <Text style={styles.gateHint}>
-            {timeDone
-              ? `Осталось ответить: ${5 - answered}. Выход откроется после этого.`
-              : answersDone
-                ? 'Все ответы получены. Дождись конца таймера — без активного экрана время не идёт.'
-                : 'Выход откроется после 5 ответов и полного таймера.'}
+            {answersDone
+              ? 'Обрабатываю последний ответ — затем можно сразу перейти к проверке.'
+              : `Осталось выполнить заданий: ${5 - answered}. Таймер показывает фактическое время и не блокирует завершение.`}
           </Text>
         )}
 

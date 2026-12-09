@@ -1,8 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { PersistedState } from '@/types';
+import type { LessonDraft, PersistedState } from '@/types';
 import { createInitialState } from '@/lib/engine';
 
 const KEY = 'studylock:state:v1';
+const DRAFT_KEY = 'studylock:lesson-draft:v1';
 
 export async function loadState(): Promise<PersistedState> {
   try {
@@ -40,5 +41,30 @@ export async function clearState(): Promise<void> {
     await AsyncStorage.removeItem(KEY);
   } catch {
     // Ignore storage errors on reset.
+  }
+}
+
+export async function loadLessonDraft(): Promise<LessonDraft | null> {
+  try {
+    const raw = await AsyncStorage.getItem(DRAFT_KEY);
+    return raw ? (JSON.parse(raw) as LessonDraft) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveLessonDraft(draft: LessonDraft): Promise<void> {
+  try {
+    await AsyncStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+  } catch {
+    // A storage failure must not interrupt the lesson.
+  }
+}
+
+export async function clearLessonDraft(): Promise<void> {
+  try {
+    await AsyncStorage.removeItem(DRAFT_KEY);
+  } catch {
+    // Ignore storage errors when discarding a draft.
   }
 }
